@@ -78,7 +78,7 @@ CRON_SECRET=a-long-random-secret
 # Terminal 1 — Backend
 cd backend
 .venv\Scripts\activate
-uvicorn app.main:app --reload --port 5000
+python -m uvicorn app.main:app --reload --port 5000
 
 # Terminal 2 — Frontend
 cd frontend

@@ -8,13 +8,13 @@ import {
   previewDeadline, formatDuration, formatIST,
   toDateOnly, toTimeOnly, fromDateOnly, fromDateOnlyEnd, fromTimeOnly,
 } from '../utils/time';
+import AppleModal from './AppleModal';
 
 const priorities = [
-  { value: 'low', label: 'Low', color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
-  { value: 'medium', label: 'Medium', color: 'text-amber-600 bg-amber-50 border-amber-200' },
-  { value: 'high', label: 'High', color: 'text-red-600 bg-red-50 border-red-200' },
+  { value: 'low', label: 'Low', active: 'bg-white text-emerald-700 shadow-sm ring-1 ring-black/[0.06]' },
+  { value: 'medium', label: 'Medium', active: 'bg-white text-amber-700 shadow-sm ring-1 ring-black/[0.06]' },
+  { value: 'high', label: 'High', active: 'bg-white text-red-600 shadow-sm ring-1 ring-black/[0.06]' },
 ];
-
 
 export default function TaskModal({ task, projectId, column, columns, projectTasks = [], onClose, onSaved }) {
   const { user } = useAuth();
@@ -97,261 +97,264 @@ export default function TaskModal({ task, projectId, column, columns, projectTas
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg animate-slide-up max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 sticky top-0 bg-white z-10">
-          <h3 className="text-lg font-bold text-slate-800">
-            {task ? 'Edit Task' : 'Create Task'}
-          </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-            <X size={20} />
-          </button>
+    <AppleModal onClose={onClose} maxWidth="max-w-lg">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100/90 sticky top-0 bg-white/90 backdrop-blur-md z-10">
+        <h3 className="text-[17px] font-semibold text-slate-900 apple-heading">
+          {task ? 'Edit Task' : 'New Task'}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-500 hover:text-slate-700 flex items-center justify-center apple-press"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label">
+            Title <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.title}
+            onChange={set('title')}
+            placeholder="What needs to be done?"
+            required
+            autoFocus
+            className="w-full px-3.5 py-2.5 text-slate-900 text-sm apple-input"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label">
+            Description
+          </label>
+          <textarea
+            value={form.description}
+            onChange={set('description')}
+            placeholder="Add more details…"
+            rows={3}
+            className="w-full px-3.5 py-2.5 text-slate-900 text-sm apple-input resize-none"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
-              Title <span className="text-red-500">*</span>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+              <Flag size={11} /> Priority
             </label>
-            <input
-              type="text"
-              value={form.title}
-              onChange={set('title')}
-              placeholder="What needs to be done?"
-              required
-              autoFocus
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-            />
+            <div className="flex p-1 rounded-xl bg-slate-100/90 gap-1">
+              {priorities.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, priority: p.value }))}
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold apple-press ${
+                    form.priority === p.value
+                      ? p.active
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
-              Description
-            </label>
-            <textarea
-              value={form.description}
-              onChange={set('description')}
-              placeholder="Add more details…"
-              rows={3}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition resize-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                <Flag size={12} /> Priority
-              </label>
-              <div className="flex gap-2">
-                {priorities.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, priority: p.value }))}
-                    className={`flex-1 py-2 px-1 rounded-lg border text-xs font-semibold transition-all ${
-                      form.priority === p.value
-                        ? `${p.color} border-current`
-                        : 'border-slate-200 text-slate-500 hover:border-slate-300'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
-                Column
-              </label>
-              <select
-                value={form.column}
-                onChange={set('column')}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition bg-white"
-              >
-                {(columns || []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.title}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {canAssign && (
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                <User size={12} /> Assignee
-              </label>
-              <select
-                value={form.assigneeId}
-                onChange={set('assigneeId')}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition bg-white"
-              >
-                <option value="">Unassigned</option>
-                {members.map((m) => (
-                  <option key={m._id} value={m._id}>{m.username}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {form.durationUnit === 'days' && (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                  <Calendar size={12} /> Start date
-                </label>
-                <input
-                  type="date"
-                  value={form.startDate}
-                  onChange={set('startDate')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                  <Calendar size={12} /> Due date
-                </label>
-                <input
-                  type="date"
-                  value={form.dueDate}
-                  onChange={set('dueDate')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-                />
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-              <Timer size={12} /> Complete within (Indian time)
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={form.durationValue}
-                onChange={set('durationValue')}
-                placeholder="e.g. 2"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-              />
-              <select
-                value={form.durationUnit}
-                onChange={(e) => setForm((f) => ({
-                  ...f,
-                  durationUnit: e.target.value,
-                  startDate: e.target.value === 'days' ? f.startDate : '',
-                  dueDate: e.target.value === 'days' ? f.dueDate : '',
-                  startTime: e.target.value === 'days' ? '' : f.startTime,
-                  dueTime: e.target.value === 'days' ? '' : f.dueTime,
-                }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green bg-white"
-              >
-                <option value="minutes">Minutes</option>
-                <option value="hours">Hours</option>
-                <option value="days">Days</option>
-              </select>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5">
-              {form.durationValue
-                ? `Deadline ≈ ${previewDeadline(form.durationValue, form.durationUnit)}`
-                : form.durationUnit === 'days'
-                  ? 'Pick start and due dates above. Deadline uses Indian calendar days.'
-                  : 'Pick start and due times below. Deadline uses Indian time.'}
-              {task?.deadlineAt && !form.durationValue && ` Current: ${formatIST(task.deadlineAt)}`}
-              {task?.duration?.value && !form.durationValue && ` (${formatDuration(task.duration)})`}
-            </p>
-          </div>
-
-          {form.durationUnit !== 'days' && (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                  <Timer size={12} /> Start time (IST)
-                </label>
-                <input
-                  type="time"
-                  value={form.startTime}
-                  onChange={set('startTime')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                  <Timer size={12} /> Due time (IST)
-                </label>
-                <input
-                  type="time"
-                  value={form.dueTime}
-                  onChange={set('dueTime')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-                />
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-              <Link2 size={12} /> Start after task completes
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label">
+              Column
             </label>
             <select
-              value={form.dependsOn}
-              onChange={set('dependsOn')}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition bg-white"
+              value={form.column}
+              onChange={set('column')}
+              className="w-full px-3 py-2 text-slate-900 text-sm apple-input"
             >
-              <option value="">None — can start anytime</option>
-              {dependencyOptions.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.title}{t.column === 'done' ? ' (done)' : ''}
-                </option>
+              {(columns || []).map((c) => (
+                <option key={c.id} value={c.id}>{c.title}</option>
               ))}
             </select>
-            <p className="text-[11px] text-slate-400 mt-1.5">
-              This task waits until the selected task is completed, then start date unlocks automatically.
-            </p>
           </div>
+        </div>
 
-          {!canAssign && (
-            <p className="text-xs text-brand-blue bg-brand-green/10 px-3 py-2 rounded-lg">
-              This task will be assigned to you automatically.
-            </p>
-          )}
-
+        {canAssign && (
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-              <Tag size={12} /> Tags
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+              <User size={11} /> Assignee
             </label>
-            <input
-              type="text"
-              value={form.tags}
-              onChange={set('tags')}
-              placeholder="bug, frontend, urgent (comma separated)"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-            />
+            <select
+              value={form.assigneeId}
+              onChange={set('assigneeId')}
+              className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+            >
+              <option value="">Unassigned</option>
+              {members.map((m) => (
+                <option key={m._id} value={m._id}>{m.username}</option>
+              ))}
+            </select>
           </div>
+        )}
 
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-brand-ink hover:bg-black text-white text-sm font-semibold transition disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <><Check size={16} /> {task ? 'Update' : 'Create'} Task</>
-              )}
-            </button>
+        {form.durationUnit === 'days' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+                <Calendar size={11} /> Start date
+              </label>
+              <input
+                type="date"
+                value={form.startDate}
+                onChange={set('startDate')}
+                className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+                <Calendar size={11} /> Due date
+              </label>
+              <input
+                type="date"
+                value={form.dueDate}
+                onChange={set('dueDate')}
+                className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+              />
+            </div>
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+            <Timer size={11} /> Complete within (IST)
+          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              value={form.durationValue}
+              onChange={set('durationValue')}
+              placeholder="e.g. 2"
+              className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input tabular-nums"
+            />
+            <select
+              value={form.durationUnit}
+              onChange={(e) => setForm((f) => ({
+                ...f,
+                durationUnit: e.target.value,
+                startDate: e.target.value === 'days' ? f.startDate : '',
+                dueDate: e.target.value === 'days' ? f.dueDate : '',
+                startTime: e.target.value === 'days' ? '' : f.startTime,
+                dueTime: e.target.value === 'days' ? '' : f.dueTime,
+              }))}
+              className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+            >
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
+            </select>
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1.5">
+            {form.durationValue
+              ? `Deadline ≈ ${previewDeadline(form.durationValue, form.durationUnit)}`
+              : form.durationUnit === 'days'
+                ? 'Pick start and due dates above. Deadline uses Indian calendar days.'
+                : 'Pick start and due times below. Deadline uses Indian time.'}
+            {task?.deadlineAt && !form.durationValue && ` Current: ${formatIST(task.deadlineAt)}`}
+            {task?.duration?.value && !form.durationValue && ` (${formatDuration(task.duration)})`}
+          </p>
+        </div>
+
+        {form.durationUnit !== 'days' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+                <Timer size={11} /> Start time (IST)
+              </label>
+              <input
+                type="time"
+                value={form.startTime}
+                onChange={set('startTime')}
+                className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+                <Timer size={11} /> Due time (IST)
+              </label>
+              <input
+                type="time"
+                value={form.dueTime}
+                onChange={set('dueTime')}
+                className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+              />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+            <Link2 size={11} /> Start after task completes
+          </label>
+          <select
+            value={form.dependsOn}
+            onChange={set('dependsOn')}
+            className="w-full px-3 py-2.5 text-slate-900 text-sm apple-input"
+          >
+            <option value="">None — can start anytime</option>
+            {dependencyOptions.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.title}{t.column === 'done' ? ' (done)' : ''}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-400 mt-1.5">
+            This task waits until the selected task is completed, then unlocks automatically.
+          </p>
+        </div>
+
+        {!canAssign && (
+          <p className="text-xs text-brand-blue bg-brand-blue/[0.06] border border-brand-blue/15 px-3.5 py-2.5 rounded-xl">
+            This task will be assigned to you automatically.
+          </p>
+        )}
+
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label flex items-center gap-1">
+            <Tag size={11} /> Tags
+          </label>
+          <input
+            type="text"
+            value={form.tags}
+            onChange={set('tags')}
+            placeholder="bug, frontend, urgent (comma separated)"
+            className="w-full px-3.5 py-2.5 text-slate-900 text-sm apple-input"
+          />
+        </div>
+
+        <div className="flex gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/75 text-slate-700 text-sm font-medium apple-press"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-brand-ink hover:bg-black text-white text-sm font-medium apple-press disabled:opacity-60 flex items-center justify-center gap-2 shadow-sm"
+          >
+            {loading ? (
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <><Check size={15} /> {task ? 'Save Changes' : 'Create Task'}</>
+            )}
+          </button>
+        </div>
+      </form>
+    </AppleModal>
   );
 }

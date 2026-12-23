@@ -1,4 +1,54 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Copy, Check } from 'lucide-react';
+
+const STATUS_STYLES = {
+  done: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+  'in progress': 'bg-amber-50 text-amber-700 border-amber-200/80',
+  inprogress: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  review: 'bg-rose-50 text-rose-700 border-rose-200/80',
+  'to do': 'bg-brand-blue/10 text-brand-blue border-brand-blue/20',
+  todo: 'bg-brand-blue/10 text-brand-blue border-brand-blue/20',
+  overdue: 'bg-red-50 text-red-700 border-red-200/80',
+  pending: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  high: 'bg-red-50 text-red-700 border-red-200/80',
+  medium: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  low: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+};
+
+function renderSmartCell(raw) {
+  const clean = String(raw || '').replace(/\*\*/g, '').trim();
+  const pctMatch = clean.match(/^(\d{1,3})%$/);
+  if (pctMatch) {
+    const pct = Math.min(100, Math.max(0, Number(pctMatch[1])));
+    return (
+      <div className="flex items-center gap-2 min-w-[92px]">
+        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+          <div
+            className={`h-full rounded-full ${
+              pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-brand-blue' : 'bg-amber-500'
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <span className="text-[11px] font-semibold text-slate-700 tabular-nums w-8 text-right">
+          {pct}%
+        </span>
+      </div>
+    );
+  }
+
+  const statusKey = clean.toLowerCase();
+  if (STATUS_STYLES[statusKey]) {
+    return (
+      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border capitalize ${STATUS_STYLES[statusKey]}`}>
+        {clean}
+      </span>
+    );
+  }
+
+  return inlineFormat(raw);
+}
 
 function inlineFormat(text) {
   const parts = [];
@@ -14,7 +64,7 @@ function inlineFormat(text) {
       parts.push(<em key={key++}>{match[3]}</em>);
     } else if (match[4]) {
       parts.push(
-        <code key={key++} className="px-1 py-0.5 rounded bg-slate-100 text-[11px] font-mono">
+        <code key={key++} className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11.5px] font-mono">
           {match[4]}
         </code>
       );
@@ -77,7 +127,13 @@ function parseBlocks(content) {
     }
 
     const para = [];
-    while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('|') && !/^#{1,3}\s+/.test(lines[i]) && !/^[-*•]\s+/.test(lines[i].trim())) {
+    while (
+      i < lines.length
+      && lines[i].trim()
+      && !lines[i].trim().startsWith('|')
+      && !/^#{1,3}\s+/.test(lines[i])
+      && !/^[-*•]\s+/.test(lines[i].trim())
+    ) {
       para.push(lines[i]);
       i += 1;
     }
@@ -87,28 +143,76 @@ function parseBlocks(content) {
   return blocks;
 }
 
-export default function AiMessageContent({ content }) {
+// Detect key-value bullet lists like "- **Project:** Website" so we can render clean structured rows
+function isKeyValueList(items) {
+  if (!items || items.length < 2) return false;
+  return items.every((item) => /^\*\*[^*]+:\*\*\s*/.test(item.trim()));
+}
+
+export default function AiMessageContent({ content, allowCopy = false }) {
   const blocks = useMemo(() => parseBlocks(content), [content]);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(content || ''));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch (_) {}
+  };
 
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed">
+    <div className="space-y-2.5 text-[13.5px] leading-relaxed relative group/msg">
+      {allowCopy && String(content || '').length > 90 && (
+        <button
+          type="button"
+          onClick={handleCopy}
+          title={copied ? 'Copied' : 'Copy response'}
+          aria-label="Copy response"
+          className="absolute -top-1 -right-1 p-1.5 rounded-lg bg-white/90 border border-black/[0.06] text-slate-400 hover:text-slate-800 opacity-0 group-hover/msg:opacity-100 focus:opacity-100 transition-opacity apple-press shadow-sm"
+        >
+          {copied ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+        </button>
+      )}
+
       {blocks.map((block, index) => {
         if (block.type === 'heading') {
           const Tag = block.level === 1 ? 'h3' : 'h4';
           return (
-            <Tag key={index} className="font-bold text-slate-900 text-base">
+            <Tag key={index} className="font-semibold text-slate-900 text-[15px] apple-heading pt-0.5">
               {inlineFormat(block.text)}
             </Tag>
           );
         }
 
         if (block.type === 'list') {
+          if (isKeyValueList(block.items)) {
+            return (
+              <div
+                key={index}
+                className="rounded-xl bg-surface-canvas border border-black/[0.06] divide-y divide-black/[0.05] overflow-hidden"
+              >
+                {block.items.map((item, itemIndex) => {
+                  const match = item.trim().match(/^\*\*([^*]+):\*\*\s*(.*)$/);
+                  const label = match?.[1] || '';
+                  const value = match?.[2] || '';
+                  return (
+                    <div key={itemIndex} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                      <span className="text-slate-500 font-medium">{label}</span>
+                      <span className="text-slate-900 font-semibold text-right">{renderSmartCell(value)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }
+
           return (
-            <ul key={index} className="space-y-1.5 pl-1">
+            <ul key={index} className="space-y-1.5 pl-0.5">
               {block.items.map((item, itemIndex) => (
-                <li key={itemIndex} className="flex gap-2 text-slate-700">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-blue flex-shrink-0" />
-                  <span>{inlineFormat(item)}</span>
+                <li key={itemIndex} className="flex gap-2.5 text-slate-700">
+                  <span className="mt-2 w-1.5 h-1.5 rounded-full bg-brand-blue/80 flex-shrink-0" />
+                  <span className="flex-1">{inlineFormat(item)}</span>
                 </li>
               ))}
             </ul>
@@ -117,23 +221,26 @@ export default function AiMessageContent({ content }) {
 
         if (block.type === 'table') {
           return (
-            <div key={index} className="overflow-x-auto rounded-xl border border-slate-200 -mx-0.5">
-              <table className="w-full min-w-[480px] text-left text-xs">
-                <thead className="bg-slate-50">
+            <div key={index} className="overflow-x-auto rounded-xl border border-black/[0.08] bg-white shadow-apple-sm">
+              <table className="w-full min-w-[440px] text-left text-xs">
+                <thead className="bg-surface-canvas border-b border-black/[0.06]">
                   <tr>
                     {block.headers.map((header, hIndex) => (
-                      <th key={hIndex} className="px-3 py-2.5 font-semibold text-slate-600 whitespace-nowrap">
+                      <th
+                        key={hIndex}
+                        className="px-3 py-2.5 font-semibold text-slate-500 uppercase text-[10.5px] tracking-wider whitespace-nowrap"
+                      >
                         {inlineFormat(header)}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-black/[0.04]">
                   {block.rows.map((row, rIndex) => (
-                    <tr key={rIndex} className="border-t border-slate-100">
+                    <tr key={rIndex} className="hover:bg-slate-50/70 transition-colors">
                       {row.map((cell, cIndex) => (
                         <td key={cIndex} className="px-3 py-2.5 text-slate-700 whitespace-nowrap">
-                          {inlineFormat(cell)}
+                          {renderSmartCell(cell)}
                         </td>
                       ))}
                     </tr>

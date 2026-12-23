@@ -24,7 +24,7 @@ import Layout from './components/Layout';
 import PageLoader from './components/PageLoader';
 
 const Spinner = () => (
-  <div className="min-h-screen bg-[#eef3f0]">
+  <div className="min-h-screen bg-[#F5F5F7]">
     <PageLoader label="Loading Supporticon…" />
   </div>
 );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { X, FolderKanban, Check } from 'lucide-react';
+import AppleModal from './AppleModal';
 
 export default function ProjectModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ title: '', description: '' });
@@ -27,75 +28,78 @@ export default function ProjectModal({ onClose, onCreated }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-up">
-        <div className="flex items-center justify-between p-6 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-brand-green/15 flex items-center justify-center">
-              <FolderKanban size={18} className="text-brand-blue" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">New Project</h3>
+    <AppleModal onClose={onClose} maxWidth="max-w-md">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100/90">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-brand-ink text-brand-green flex items-center justify-center shadow-sm">
+            <FolderKanban size={17} />
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-            <X size={20} />
-          </button>
+          <h3 className="text-[17px] font-semibold text-slate-900 apple-heading">New Project</h3>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-500 hover:text-slate-700 flex items-center justify-center apple-press"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label">
+            Project Name <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.title}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+            placeholder="e.g. Website Redesign"
+            required
+            autoFocus
+            className="w-full px-3.5 py-2.5 text-slate-900 text-sm apple-input"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
-              Project Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="e.g. Website Redesign"
-              required
-              autoFocus
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition"
-            />
-          </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1.5 uppercase apple-label">
+            Description
+          </label>
+          <textarea
+            value={form.description}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+            placeholder="Brief description of the project…"
+            rows={3}
+            className="w-full px-3.5 py-2.5 text-slate-900 text-sm apple-input resize-none"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
-              Description
-            </label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder="Brief description of the project…"
-              rows={3}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green focus:border-transparent transition resize-none"
-            />
-          </div>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          Starts with 4 columns: <span className="text-slate-600 font-medium">To Do, In Progress, Review, Done</span>.
+        </p>
 
-          <p className="text-xs text-slate-400">
-            The project will have 4 default columns: <strong>To Do, In Progress, Review, Done</strong>.
-          </p>
-
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-brand-ink hover:bg-black text-white text-sm font-semibold transition disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <><Check size={16} /> Create Project</>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/75 text-slate-700 text-sm font-medium apple-press"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-brand-ink hover:bg-black text-white text-sm font-medium apple-press disabled:opacity-60 flex items-center justify-center gap-2 shadow-sm"
+          >
+            {loading ? (
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <><Check size={15} /> Create Project</>
+            )}
+          </button>
+        </div>
+      </form>
+    </AppleModal>
   );
 }

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Check, Circle, Coffee, LogIn, Sunset, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { formatIST } from '../utils/time';
 import DailyUpdateModal from './DailyUpdateModal';
+import AppleModal from './AppleModal';
 
 const STATUS = [
-  { id: 'working', label: 'Working', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { id: 'off', label: 'Off', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  { id: 'working', label: 'Working', className: 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80' },
+  { id: 'off', label: 'Off', className: 'bg-slate-100 text-slate-600 border-slate-200/80' },
 ];
 
 export default function DayStatusBar() {
@@ -78,16 +80,16 @@ export default function DayStatusBar() {
   const onBreak = Boolean(row?.onBreak);
   const blocked = approvedLeave || row?.status === 'leave' || row?.status === 'off' || ended;
   const current = approvedLeave
-    ? { id: 'leave', label: 'On leave', className: 'bg-amber-50 text-amber-700 border-amber-200' }
+    ? { id: 'leave', label: 'On leave', className: 'bg-amber-50 text-amber-700 border-amber-200/80' }
     : ended
-      ? { id: 'completed', label: 'Completed', className: 'bg-brand-green/20 text-brand-ink border-brand-green' }
+      ? { id: 'completed', label: 'Completed', className: 'bg-brand-green/20 text-brand-ink border-brand-green/50' }
       : (STATUS.find((s) => s.id === (row?.status || 'working')) || STATUS[0]);
 
   return (
     <>
       <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto scrollbar-thin py-0.5 max-w-[70vw] sm:max-w-none">
         {approvedLeave || ended ? (
-          <span className={`text-xs font-semibold px-2 py-1.5 rounded-lg border whitespace-nowrap ${current.className}`}>
+          <span className={`text-xs font-semibold px-2.5 py-1.5 rounded-full border whitespace-nowrap ${current.className}`}>
             {ended ? 'Completed' : 'On leave'}
           </span>
         ) : (
@@ -95,7 +97,7 @@ export default function DayStatusBar() {
             disabled={busy}
             value={row?.status === 'leave' ? 'working' : (row?.status || 'working')}
             onChange={(e) => act(() => api.put('/api/attendance/status', { status: e.target.value }), 'Status updated')}
-            className={`text-xs font-semibold px-2 py-1.5 rounded-lg border outline-none ${current.className}`}
+            className={`text-xs font-semibold px-2.5 py-1.5 rounded-full border outline-none cursor-pointer apple-press ${current.className}`}
             title="Today's work status"
           >
             {STATUS.map((s) => (
@@ -107,10 +109,10 @@ export default function DayStatusBar() {
           type="button"
           disabled={busy || blocked || started}
           onClick={() => act(() => api.post('/api/attendance/start'), 'Day started')}
-          className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 disabled:opacity-40 whitespace-nowrap"
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-200/90 text-emerald-700 bg-white/85 hover:bg-emerald-50 disabled:opacity-40 whitespace-nowrap apple-press"
           title={started ? `Started ${formatIST(row.startAt)}` : 'Start day'}
         >
-          <LogIn size={13} /> <span className="hidden xs:inline sm:inline">Start</span>
+          <LogIn size={12.5} /> <span className="hidden xs:inline sm:inline">Start</span>
         </button>
         {started && !ended && !blocked && (
           <button
@@ -120,29 +122,29 @@ export default function DayStatusBar() {
               () => api.post(onBreak ? '/api/attendance/break/end' : '/api/attendance/break/start'),
               onBreak ? 'Break ended' : 'On break'
             )}
-            className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border whitespace-nowrap ${
+            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border whitespace-nowrap apple-press ${
               onBreak
-                ? 'border-brand-yellow bg-brand-yellow/20 text-brand-ink'
-                : 'border-amber-200 text-amber-700 bg-white hover:bg-amber-50'
+                ? 'border-amber-300 bg-amber-100/80 text-amber-900'
+                : 'border-amber-200/90 text-amber-700 bg-white/85 hover:bg-amber-50'
             }`}
             title={onBreak ? 'Resume work' : 'Start a break'}
           >
-            <Coffee size={13} /> {onBreak ? 'Resume' : 'Break'}
+            <Coffee size={12.5} /> {onBreak ? 'Resume' : 'Break'}
           </button>
         )}
         <button
           type="button"
           disabled={busy || blocked || !started || ended}
           onClick={openEod}
-          className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-brand-ink/15 text-brand-ink bg-white hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-black/[0.1] text-slate-800 bg-white/85 hover:bg-slate-100/80 disabled:opacity-40 whitespace-nowrap apple-press"
           title={ended ? `EOD ${formatIST(row.endAt)}` : 'End of day — daily updates then complete'}
         >
-          <Sunset size={13} /> EOD
+          <Sunset size={12.5} /> EOD
         </button>
         {started && (
-          <span className="flex items-center gap-1 text-[11px] text-slate-500 whitespace-nowrap">
-            <Circle size={8} className={
-              ended ? 'text-slate-400' : onBreak ? 'text-amber-500 fill-amber-500' : 'text-emerald-500 fill-emerald-500'
+          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 whitespace-nowrap pl-0.5">
+            <Circle size={7} className={
+              ended ? 'text-slate-400 fill-slate-400' : onBreak ? 'text-amber-500 fill-amber-500' : 'text-emerald-500 fill-emerald-500'
             } />
             {ended ? 'EOD' : onBreak ? 'Break' : 'In'}
           </span>
@@ -152,18 +154,23 @@ export default function DayStatusBar() {
         )}
       </div>
 
-      {eodOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-3">
+      <AnimatePresence>
+        {eodOpen && (
+          <AppleModal onClose={() => setEodOpen(false)} maxWidth="max-w-lg" zIndex="z-[60]" panelClassName="p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="font-bold text-brand-ink">End of day</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-[17px] font-semibold text-slate-900 apple-heading">End of day</h3>
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                   Add today’s daily update for every In Progress task, then complete EOD.
                 </p>
               </div>
-              <button type="button" onClick={() => setEodOpen(false)} className="text-slate-400">
-                <X size={18} />
+              <button
+                type="button"
+                onClick={() => setEodOpen(false)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-500 flex items-center justify-center apple-press flex-shrink-0"
+              >
+                <X size={16} />
               </button>
             </div>
 
@@ -172,14 +179,14 @@ export default function DayStatusBar() {
             ) : (
               <div className="space-y-4">
                 {pending.length === 0 && done.length === 0 && (
-                  <p className="text-sm text-slate-500 bg-slate-50 rounded-xl px-4 py-3">
+                  <p className="text-sm text-slate-500 bg-surface-canvas rounded-2xl px-4 py-3.5">
                     No In Progress tasks today. You can complete EOD.
                   </p>
                 )}
 
                 {pending.length > 0 && (
                   <section>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700 mb-2">
+                    <p className="text-[11px] font-semibold uppercase apple-label text-amber-700 mb-2">
                       Need daily update ({pending.length})
                     </p>
                     <div className="space-y-2">
@@ -188,11 +195,11 @@ export default function DayStatusBar() {
                           key={task._id}
                           type="button"
                           onClick={() => setUpdateTask(task)}
-                          className="w-full text-left px-3 py-3 rounded-xl border border-amber-200 bg-amber-50 hover:border-amber-400"
+                          className="w-full text-left px-3.5 py-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 hover:bg-amber-50 hover:border-amber-300 apple-press-sm"
                         >
-                          <p className="text-sm font-semibold text-slate-800">{task.title}</p>
+                          <p className="text-sm font-semibold text-slate-900">{task.title}</p>
                           <p className="text-[11px] text-slate-500 mt-0.5">{task.project?.title}</p>
-                          <p className="text-[11px] text-amber-700 font-semibold mt-1">Add daily update</p>
+                          <p className="text-[11px] text-amber-700 font-semibold mt-1">Add daily update →</p>
                         </button>
                       ))}
                     </div>
@@ -201,7 +208,7 @@ export default function DayStatusBar() {
 
                 {done.length > 0 && (
                   <section>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 mb-2">
+                    <p className="text-[11px] font-semibold uppercase apple-label text-emerald-700 mb-2">
                       Updated today ({done.length})
                     </p>
                     <div className="space-y-2">
@@ -210,9 +217,9 @@ export default function DayStatusBar() {
                           key={task._id}
                           type="button"
                           onClick={() => setUpdateTask(task)}
-                          className="w-full text-left px-3 py-3 rounded-xl border border-emerald-100 bg-emerald-50/70"
+                          className="w-full text-left px-3.5 py-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 hover:bg-emerald-50 apple-press-sm"
                         >
-                          <p className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                             <Check size={14} className="text-emerald-600" /> {task.title}
                           </p>
                           <p className="text-[11px] text-slate-500 mt-0.5">{task.project?.title}</p>
@@ -228,24 +235,26 @@ export default function DayStatusBar() {
               type="button"
               disabled={busy || loadingEod || pending.length > 0}
               onClick={completeEod}
-              className="mt-5 w-full py-2.5 rounded-xl bg-brand-ink text-white font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              className="mt-5 w-full py-2.5 rounded-xl bg-brand-ink hover:bg-black text-white text-sm font-medium disabled:opacity-50 inline-flex items-center justify-center gap-2 apple-press shadow-sm"
             >
-              <Sunset size={16} /> {pending.length > 0 ? 'Finish daily updates to EOD' : 'Complete EOD'}
+              <Sunset size={15} /> {pending.length > 0 ? 'Finish daily updates to EOD' : 'Complete EOD'}
             </button>
-          </div>
-        </div>
-      )}
+          </AppleModal>
+        )}
+      </AnimatePresence>
 
-      {updateTask && (
-        <DailyUpdateModal
-          task={updateTask}
-          onClose={() => setUpdateTask(null)}
-          onSaved={() => {
-            setUpdateTask(null);
-            loadEodTasks();
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {updateTask && (
+          <DailyUpdateModal
+            task={updateTask}
+            onClose={() => setUpdateTask(null)}
+            onSaved={() => {
+              setUpdateTask(null);
+              loadEodTasks();
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

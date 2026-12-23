@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
+import { AnimatePresence } from 'framer-motion';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { withMineOnly } from '../utils/apiQuery';
@@ -9,19 +10,17 @@ import toast from 'react-hot-toast';
 import TaskCard from '../components/TaskCard';
 import TaskModal from '../components/TaskModal';
 import DailyUpdateModal from '../components/DailyUpdateModal';
-import { Plus, Settings, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react';
+import { Plus, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react';
 import PageLoader from '../components/PageLoader';
 
-const columnHeaderColors = {
-  todo: 'from-brand-blue to-brand-ink',
-  inprogress: 'from-brand-ink to-brand-yellow',
-  review: 'from-brand-red to-brand-ink',
-  done: 'from-brand-green to-brand-greenDark',
+const columnMeta = {
+  todo: { dot: 'bg-brand-blue', tint: 'bg-brand-blue/[0.08] text-brand-blue' },
+  inprogress: { dot: 'bg-amber-500', tint: 'bg-amber-500/12 text-amber-700' },
+  review: { dot: 'bg-rose-500', tint: 'bg-rose-500/12 text-rose-700' },
+  done: { dot: 'bg-emerald-500', tint: 'bg-emerald-500/12 text-emerald-700' },
 };
 
-const getColumnGradient = (colId, customColor) => {
-  return columnHeaderColors[colId] || 'from-slate-500 to-slate-600';
-};
+const getColumnMeta = (colId) => columnMeta[colId] || { dot: 'bg-slate-400', tint: 'bg-slate-200/70 text-slate-600' };
 
 export default function KanbanPage() {
   const { projectId } = useParams();
@@ -33,7 +32,7 @@ export default function KanbanPage() {
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState(null); // null | { mode: 'create', column } | { mode: 'edit', task }
+  const [modal, setModal] = useState(null);
   const [dailyUpdateTask, setDailyUpdateTask] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -85,10 +84,8 @@ export default function KanbanPage() {
         ? sourceTasks
         : getTasksByColumn(destination.droppableId);
 
-    // Remove from source
     const [moved] = sourceTasks.splice(source.index, 1);
 
-    // Insert into destination
     if (source.droppableId === destination.droppableId) {
       sourceTasks.splice(destination.index, 0, moved);
       const updatedSource = sourceTasks.map((t, i) => ({ ...t, order: i }));
@@ -97,8 +94,8 @@ export default function KanbanPage() {
         return [...others, ...updatedSource];
       });
     } else {
-      const movedTask = { ...moved, column: destination.droppableId };
-      destTasks.splice(destination.index, 0, movedTask);
+      const nextMoved = { ...moved, column: destination.droppableId };
+      destTasks.splice(destination.index, 0, nextMoved);
 
       const updatedDest = destTasks.map((t, i) => ({ ...t, order: i }));
       const updatedSource = sourceTasks.map((t, i) => ({ ...t, order: i }));
@@ -111,17 +108,8 @@ export default function KanbanPage() {
       });
     }
 
-    // Persist to backend
     setSaving(true);
     try {
-      const allAffected = tasks.reduce((acc, t) => {
-        if (t._id === draggableId) {
-          acc.push({ _id: t._id, column: destination.droppableId, order: destination.index });
-        }
-        return acc;
-      }, []);
-
-      // Build full update list
       const finalTasks = [...tasks];
       const movedIdx = finalTasks.findIndex((t) => t._id === draggableId);
       if (movedIdx !== -1) {
@@ -170,31 +158,31 @@ export default function KanbanPage() {
   };
 
   if (loading) return <PageLoader label="Loading board…" />;
-
   if (!project) return null;
 
   return (
-    <div className="h-full flex flex-col bg-slate-100">
+    <div className="h-full flex flex-col bg-[#F5F5F7]">
       {showMineOnly && (
-        <div className="mx-3 sm:mx-6 mt-3 sm:mt-4 px-4 py-2.5 bg-brand-green/10 border border-brand-green/20 rounded-xl text-sm text-brand-ink flex-shrink-0">
+        <div className="mx-3 sm:mx-6 mt-3 px-4 py-2 bg-brand-green/12 border border-brand-green/25 rounded-xl text-[13px] text-slate-800 flex-shrink-0">
           {isAdmin
-            ? 'My Tasks mode — showing only tasks assigned to you. Use the header button to see all tasks.'
+            ? 'My Tasks mode — showing only tasks assigned to you. Use the header toggle to see all tasks.'
             : 'Showing only your assigned tasks in this project.'}
         </div>
       )}
 
       {/* Board header */}
-      <div className="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4 shadow-sm flex-shrink-0">
+      <div className="bg-white/80 backdrop-blur-md border-b border-black/[0.06] px-3 sm:px-6 py-3 flex items-center gap-3 flex-shrink-0">
         <button
           onClick={() => navigate('/')}
-          className="text-slate-400 hover:text-slate-600 transition-colors"
+          aria-label="Back to dashboard"
+          className="w-8 h-8 rounded-full hover:bg-black/[0.05] text-slate-500 hover:text-slate-900 flex items-center justify-center apple-press"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={18} />
         </button>
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-bold text-slate-800 truncate">{project.title}</h2>
+          <h2 className="text-[17px] font-semibold text-slate-900 apple-heading truncate">{project.title}</h2>
           {project.description && (
-            <p className="text-slate-500 text-xs truncate">{project.description}</p>
+            <p className="text-slate-500 text-xs truncate mt-0.5">{project.description}</p>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -205,48 +193,53 @@ export default function KanbanPage() {
           )}
           <button
             onClick={fetchData}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
+            className="w-8 h-8 rounded-full text-slate-500 hover:text-slate-900 hover:bg-black/[0.05] flex items-center justify-center apple-press"
             title="Refresh"
+            aria-label="Refresh board"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={15} />
           </button>
           <button
             onClick={() => setModal({ mode: 'create', column: project.columns[0]?.id || 'todo' })}
-            className="flex items-center gap-2 bg-brand-ink hover:bg-black text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm"
+            className="flex items-center gap-1.5 bg-brand-ink hover:bg-black text-white text-[13px] font-medium px-3.5 py-2 rounded-full apple-press shadow-sm"
           >
-            <Plus size={16} /> Add Task
+            <Plus size={15} /> Add Task
           </button>
         </div>
       </div>
 
       {/* Kanban board */}
-      <div className="flex-1 overflow-x-auto overflow-y-hidden p-3 sm:p-6">
+      <div className="flex-1 overflow-x-auto overflow-y-hidden p-3 sm:p-5">
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="flex gap-4 h-full" style={{ minWidth: `${project.columns.length * 300}px` }}>
+          <div className="flex gap-4 h-full" style={{ minWidth: `${project.columns.length * 304}px` }}>
             {project.columns
               .sort((a, b) => a.order - b.order)
               .map((col) => {
                 const colTasks = getTasksByColumn(col.id);
+                const meta = getColumnMeta(col.id);
                 return (
                   <div
                     key={col.id}
-                    className="flex flex-col w-72 flex-shrink-0"
-                    style={{ height: 'calc(100vh - 200px)' }}
+                    className="flex flex-col w-[292px] flex-shrink-0 h-full bg-[#ECEEF2]/80 rounded-[20px] border border-black/[0.05] overflow-hidden"
                   >
                     {/* Column header */}
-                    <div className={`bg-gradient-to-r ${getColumnGradient(col.id)} rounded-t-2xl px-4 py-3 flex items-center justify-between shadow-sm`}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-white font-bold text-sm">{col.title}</span>
-                        <span className="bg-white/20 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">
+                    <div className="px-4 py-3 flex items-center justify-between bg-white/75 backdrop-blur-md border-b border-black/[0.05]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${meta.dot}`} />
+                        <span className="text-slate-900 font-semibold text-[13.5px] apple-heading truncate">
+                          {col.title}
+                        </span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${meta.tint}`}>
                           {colTasks.length}
                         </span>
                       </div>
                       <button
                         onClick={() => setModal({ mode: 'create', column: col.id })}
-                        className="text-white/70 hover:text-white hover:bg-white/20 p-1 rounded-lg transition-all"
+                        className="w-7 h-7 rounded-full text-slate-400 hover:text-slate-800 hover:bg-black/[0.05] flex items-center justify-center apple-press"
                         title="Add task"
+                        aria-label={`Add task to ${col.title}`}
                       >
-                        <Plus size={16} />
+                        <Plus size={15} />
                       </button>
                     </div>
 
@@ -256,10 +249,10 @@ export default function KanbanPage() {
                         <div
                           ref={provided.innerRef}
                           {...provided.droppableProps}
-                          className={`flex-1 rounded-b-2xl p-3 space-y-3 overflow-y-auto scrollbar-thin transition-colors kanban-column ${
+                          className={`flex-1 p-2.5 space-y-2.5 overflow-y-auto scrollbar-thin transition-colors kanban-column ${
                             snapshot.isDraggingOver
-                              ? 'bg-brand-green/10 ring-2 ring-brand-green/40 ring-inset'
-                              : 'bg-slate-200/60'
+                              ? 'bg-brand-blue/[0.06] ring-2 ring-brand-blue/25 ring-inset'
+                              : ''
                           }`}
                         >
                           {colTasks.map((task, index) => (
@@ -277,14 +270,13 @@ export default function KanbanPage() {
 
                           {colTasks.length === 0 && !snapshot.isDraggingOver && (
                             <div className="text-center py-8">
-                              <p className="text-slate-400 text-sm">Drop tasks here</p>
+                              <p className="text-slate-400 text-xs font-medium">Drop tasks here</p>
                             </div>
                           )}
 
-                          {/* Add task button at bottom */}
                           <button
                             onClick={() => setModal({ mode: 'create', column: col.id })}
-                            className="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 text-xs font-medium hover:border-brand-green hover:text-brand-blue hover:bg-white transition-all flex items-center justify-center gap-1"
+                            className="w-full py-2 rounded-xl border border-dashed border-slate-300/90 text-slate-500 text-xs font-medium hover:border-slate-400 hover:text-slate-800 hover:bg-white/80 apple-press flex items-center justify-center gap-1"
                           >
                             <Plus size={13} /> Add task
                           </button>
@@ -298,30 +290,35 @@ export default function KanbanPage() {
         </DragDropContext>
       </div>
 
-      {modal && (
-        <TaskModal
-          task={modal.mode === 'edit' ? modal.task : null}
-          projectId={projectId}
-          column={modal.mode === 'create' ? modal.column : null}
-          columns={project.columns}
-          projectTasks={tasks}
-          onClose={() => setModal(null)}
-          onSaved={handleTaskSaved}
-        />
-      )}
-      {dailyUpdateTask && (
-        <DailyUpdateModal
-          task={dailyUpdateTask}
-          onClose={() => setDailyUpdateTask(null)}
-          onSaved={() => {
-            setTasks((items) => items.map((item) =>
-              item._id === dailyUpdateTask._id
-                ? { ...item, hasTodayUpdate: true, lastUpdateAt: new Date().toISOString() }
-                : item
-            ));
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {modal && (
+          <TaskModal
+            task={modal.mode === 'edit' ? modal.task : null}
+            projectId={projectId}
+            column={modal.mode === 'create' ? modal.column : null}
+            columns={project.columns}
+            projectTasks={tasks}
+            onClose={() => setModal(null)}
+            onSaved={handleTaskSaved}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {dailyUpdateTask && (
+          <DailyUpdateModal
+            task={dailyUpdateTask}
+            onClose={() => setDailyUpdateTask(null)}
+            onSaved={() => {
+              setTasks((items) => items.map((item) =>
+                item._id === dailyUpdateTask._id
+                  ? { ...item, hasTodayUpdate: true, lastUpdateAt: new Date().toISOString() }
+                  : item
+              ));
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

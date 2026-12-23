@@ -7,18 +7,18 @@ import UserAvatar from './UserAvatar';
 const priorityConfig = {
   high: {
     dot: 'bg-red-500',
-    badge: 'text-red-600 bg-red-50',
-    border: 'border-l-red-400',
+    badge: 'text-red-700 bg-red-50',
+    border: 'border-l-red-500/80',
   },
   medium: {
     dot: 'bg-amber-500',
-    badge: 'text-amber-600 bg-amber-50',
+    badge: 'text-amber-700 bg-amber-50',
     border: 'border-l-amber-400',
   },
   low: {
     dot: 'bg-emerald-500',
-    badge: 'text-emerald-600 bg-emerald-50',
-    border: 'border-l-emerald-400',
+    badge: 'text-emerald-700 bg-emerald-50',
+    border: 'border-l-emerald-500/80',
   },
 };
 
@@ -48,18 +48,22 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          className={`bg-white rounded-xl border border-l-4 ${pc.border} border-r-slate-100 border-t-slate-100 border-b-slate-100 p-4 shadow-sm
-            ${snapshot.isDragging ? 'shadow-xl rotate-1 scale-105 ring-2 ring-brand-green/50' : 'hover:shadow-md'}
-            transition-all duration-150 cursor-grab active:cursor-grabbing group`}
+          className={`bg-white rounded-[14px] border border-l-[3px] ${pc.border} border-r-black/[0.06] border-t-black/[0.06] border-b-black/[0.06] p-3.5
+            ${snapshot.isDragging
+              ? 'shadow-apple-lg rotate-[0.8deg] scale-[1.02] ring-2 ring-brand-blue/30'
+              : 'shadow-apple-sm hover:shadow-apple-md hover:border-r-black/[0.1] hover:border-t-black/[0.1] hover:border-b-black/[0.1]'}
+            transition-[box-shadow,border-color,transform] duration-150 cursor-grab active:cursor-grabbing group`}
         >
           {/* Header */}
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <p className="font-semibold text-slate-800 text-sm leading-snug flex-1">{task.title}</p>
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+          <div className="flex items-start justify-between gap-2 mb-1.5">
+            <p className="font-semibold text-slate-900 text-[13.5px] leading-snug flex-1 tracking-[-0.01em]">
+              {task.title}
+            </p>
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">
               {canAddDailyUpdate && task.column === 'inprogress' && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onDailyUpdate(task); }}
-                  className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                  className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg apple-press"
                   title="Add daily update"
                 >
                   <Activity size={13} />
@@ -67,13 +71,15 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-                className="p-1 text-slate-400 hover:text-brand-blue hover:bg-brand-green/10 rounded-lg transition-all"
+                className="p-1.5 text-slate-400 hover:text-brand-blue hover:bg-brand-blue/10 rounded-lg apple-press"
+                title="Edit task"
               >
                 <Edit3 size={13} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); onDelete(task._id); }}
-                className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg apple-press"
+                title="Delete task"
               >
                 <Trash2 size={13} />
               </button>
@@ -88,11 +94,14 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
           )}
 
           {task.duration?.value && (
-            <div className={`mb-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-              overdueDeadline && task.column !== 'done'
-                ? 'bg-red-50 text-red-700'
-                : 'bg-brand-green/10 text-brand-ink'
-            }`} title={task.deadlineAt ? formatIST(task.deadlineAt) : ''}>
+            <div
+              className={`mb-2 px-2.5 py-1.5 rounded-xl text-[11.5px] font-medium flex items-center gap-1.5 tabular-nums ${
+                overdueDeadline && task.column !== 'done'
+                  ? 'bg-red-50 text-red-700'
+                  : 'bg-slate-100/90 text-slate-700'
+              }`}
+              title={task.deadlineAt ? formatIST(task.deadlineAt) : ''}
+            >
               <Timer size={12} />
               {formatDuration(task.duration)}
               {remain && task.column !== 'done' ? ` · ${remain}` : ''}
@@ -100,9 +109,9 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
           )}
 
           {waiting && (
-            <div className="mb-3 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold flex items-center gap-1.5">
+            <div className="mb-2.5 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11.5px] font-medium flex items-center gap-1.5">
               <Link2 size={12} />
-              Starts after: {dependsTitle || 'another task'}
+              <span className="truncate">Starts after: {dependsTitle || 'another task'}</span>
             </div>
           )}
 
@@ -114,11 +123,11 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
                 if (canAddDailyUpdate) onDailyUpdate(task);
               }}
               disabled={!canAddDailyUpdate}
-              className={`mb-3 w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
+              className={`mb-2.5 w-full px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold flex items-center justify-center gap-1.5 ${
                 task.hasTodayUpdate
                   ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-700'
-              } ${canAddDailyUpdate ? 'hover:brightness-95' : 'cursor-default'}`}
+                  : 'bg-amber-50 text-amber-800'
+              } ${canAddDailyUpdate ? 'hover:brightness-95 apple-press' : 'cursor-default'}`}
             >
               <Activity size={12} />
               {task.hasTodayUpdate ? 'Updated today' : 'Daily update pending'}
@@ -127,17 +136,17 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
 
           {/* Tags */}
           {task.tags?.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-3">
+            <div className="flex flex-wrap gap-1 mb-2.5">
               {task.tags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full font-medium"
+                  className="px-2 py-0.5 bg-slate-100/90 text-slate-600 text-[11px] rounded-full font-medium"
                 >
                   {tag}
                 </span>
               ))}
               {task.tags.length > 3 && (
-                <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-xs rounded-full">
+                <span className="px-2 py-0.5 bg-slate-100/90 text-slate-500 text-[11px] rounded-full tabular-nums">
                   +{task.tags.length - 3}
                 </span>
               )}
@@ -145,32 +154,32 @@ export default function TaskCard({ task, index, onEdit, onDelete, onDailyUpdate,
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-between mt-2">
-            <div className="flex items-center gap-2">
-              {/* Priority */}
-              <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${pc.badge}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${pc.dot}`} />
-                {task.priority}
-              </span>
-            </div>
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100/80 mt-2">
+            <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${pc.badge}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${pc.dot}`} />
+              {task.priority}
+            </span>
 
             <div className="flex items-center gap-2">
               {startDateStr && (
-                <span className="flex items-center gap-1 text-xs font-medium text-slate-400" title="Start date">
+                <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400 tabular-nums" title="Start date">
                   <Calendar size={11} />
                   {startDateStr}
                 </span>
               )}
               {dueDateStr && (
-                <span className={`flex items-center gap-1 text-xs font-medium ${isOverdue ? 'text-red-500' : 'text-slate-400'}`} title="Due date">
+                <span
+                  className={`flex items-center gap-1 text-[11px] font-medium tabular-nums ${
+                    isOverdue ? 'text-red-500' : 'text-slate-400'
+                  }`}
+                  title="Due date"
+                >
                   <Calendar size={11} />
                   {dueDateStr}
                 </span>
               )}
-
-              {/* Assignee avatar */}
               {task.assignee && (
-                <UserAvatar user={task.assignee} size={24} className="rounded-lg" />
+                <UserAvatar user={task.assignee} size={22} className="rounded-full" />
               )}
             </div>
           </div>

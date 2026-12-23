@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useOutletContext, Navigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FolderKanban, Plus, Calendar, ArrowRight, Trash2, MoreVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -7,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { canViewTeamAnalytics, canManageUsers, canSeeAll } from '../utils/roles';
 import ProjectModal from '../components/ProjectModal';
 import PageLoader from '../components/PageLoader';
+import { popoverVariants, listContainerVariants, listItemVariants } from '../utils/motion';
 
 export default function ProjectsPage() {
   const { user } = useAuth();
@@ -16,6 +18,12 @@ export default function ProjectsPage() {
   const canManage = canManageUsers(user);
   const [showModal, setShowModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(null);
+
+  useEffect(() => {
+    const closeMenu = () => setMenuOpen(null);
+    window.addEventListener('click', closeMenu);
+    return () => window.removeEventListener('click', closeMenu);
+  }, []);
 
   if (!canLead) return <Navigate to="/" replace />;
   if (!projectsReady) return <PageLoader label="Loading projects…" />;
@@ -34,91 +42,111 @@ export default function ProjectsPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between gap-3 mb-6">
+    <div className="p-4 sm:p-7 max-w-6xl mx-auto animate-fade-in">
+      <div className="flex items-center justify-between gap-3 mb-7">
         <div>
-          <h1 className="text-xl font-bold text-brand-ink flex items-center gap-2">
-            <FolderKanban size={22} className="text-brand-green" /> Projects
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-slate-900 apple-display flex items-center gap-2.5">
+            <FolderKanban size={24} className="text-brand-greenDark" /> Projects
           </h1>
-          <p className="text-sm text-slate-500 mt-1">All company projects. Open one to see the board.</p>
+          <p className="text-[13.5px] text-slate-500 mt-1">All company projects. Open one to view the board.</p>
         </div>
         {canSeeAll(user) && (
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-brand-green text-brand-ink text-sm font-semibold px-4 py-2 rounded-xl"
+            className="flex items-center gap-1.5 bg-brand-ink hover:bg-black text-white text-[13px] font-medium px-4 py-2 rounded-full apple-press shadow-sm"
           >
-            <Plus size={16} /> New project
+            <Plus size={15} /> New project
           </button>
         )}
       </div>
 
       {projects.length === 0 ? (
-        <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
-          <FolderKanban size={40} className="text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500">No projects yet</p>
+        <div className="apple-card rounded-2xl border-dashed border-slate-200 p-12 text-center">
+          <FolderKanban size={36} className="text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-500 text-sm">No projects yet</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <motion.div
+          variants={listContainerVariants}
+          initial="initial"
+          animate="animate"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           {projects.map((p) => (
-            <div
+            <motion.div
               key={p._id}
+              variants={listItemVariants}
               onClick={() => navigate(`/kanban/${p._id}`)}
-              className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-brand-green cursor-pointer relative"
+              className="apple-card apple-card-interactive rounded-2xl p-5 cursor-pointer group relative"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-brand-ink text-brand-green flex items-center justify-center">
-                  <FolderKanban size={18} />
+              <div className="flex items-start justify-between mb-3.5">
+                <div className="w-10 h-10 rounded-[12px] bg-brand-ink text-brand-green flex items-center justify-center shadow-sm">
+                  <FolderKanban size={17} />
                 </div>
                 {canManage && (
                   <div className="relative">
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setMenuOpen(menuOpen === p._id ? null : p._id); }}
-                      className="text-slate-300 hover:text-slate-600 p-1"
+                      className="text-slate-400 hover:text-slate-700 hover:bg-black/[0.05] rounded-lg p-1.5 apple-press"
+                      aria-label="Project options"
                     >
-                      <MoreVertical size={16} />
+                      <MoreVertical size={15} />
                     </button>
-                    {menuOpen === p._id && (
-                      <div className="absolute right-0 top-7 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-10 w-36">
-                        <button
-                          type="button"
-                          onClick={(e) => handleDelete(e, p._id)}
-                          className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                    <AnimatePresence>
+                      {menuOpen === p._id && (
+                        <motion.div
+                          variants={popoverVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          style={{ transformOrigin: 'top right' }}
+                          className="absolute right-0 top-8 apple-glass-popover rounded-xl py-1 z-20 w-36 overflow-hidden"
                         >
-                          <Trash2 size={14} /> Delete
-                        </button>
-                      </div>
-                    )}
+                          <button
+                            type="button"
+                            onClick={(e) => handleDelete(e, p._id)}
+                            className="w-full text-left px-3.5 py-2 text-[13px] font-medium text-red-600 hover:bg-red-50/90 flex items-center gap-2 transition-colors"
+                          >
+                            <Trash2 size={13.5} /> Delete
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
-              <h4 className="font-bold text-slate-800 mb-1">{p.title}</h4>
-              <p className="text-slate-500 text-xs mb-4 line-clamp-2">{p.description || 'No description'}</p>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1 text-xs text-slate-400">
+              <h4 className="font-semibold text-slate-900 text-[15px] apple-heading mb-1">{p.title}</h4>
+              <p className="text-slate-500 text-[12.5px] mb-4 line-clamp-2 leading-relaxed">
+                {p.description || 'No description'}
+              </p>
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100/90">
+                <span className="flex items-center gap-1.5 text-[11.5px] text-slate-400 tabular-nums">
                   <Calendar size={12} />
-                  {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : ''}
+                  {p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
                 </span>
-                <span className="flex items-center gap-1 text-xs font-medium text-brand-blue">
+                <span className="flex items-center gap-1 text-[12px] font-medium text-brand-blue group-hover:translate-x-0.5 transition-transform">
                   Open <ArrowRight size={12} />
                 </span>
               </div>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       )}
 
-      {showModal && (
-        <ProjectModal
-          onClose={() => setShowModal(false)}
-          onCreated={(proj) => {
-            setProjects((list) => [proj, ...list]);
-            navigate(`/kanban/${proj._id}`);
-            setShowModal(false);
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {showModal && (
+          <ProjectModal
+            onClose={() => setShowModal(false)}
+            onCreated={(proj) => {
+              setProjects((list) => [proj, ...list]);
+              navigate(`/kanban/${proj._id}`);
+              setShowModal(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
